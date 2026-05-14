@@ -103,6 +103,18 @@ Do not add `renderIncomeSourcesSettings()` back to number `oninput` handlers —
 ### Chart.js loads from CDN
 The dashboard requires internet access to render charts on first load (Chart.js is `cdnjs.cloudflare.com`). If offline support is needed, bundle it locally.
 
+### DMG bundling fails due to space in project path
+
+`npm run tauri build` compiles and packages the `.app` successfully but fails on the DMG step with `failed to run bundle_dmg.sh`. This is a Tauri bug — the bundler script doesn't handle spaces in the project path. The `.app` is fully built. Create the DMG manually after the build:
+
+```bash
+hdiutil create \
+  -volname "Personal Finance" \
+  -srcfolder "src-tauri/target/release/bundle/macos/Personal Finance.app" \
+  -ov -format UDZO \
+  "src-tauri/target/release/bundle/dmg/Personal Finance_1.0.0_aarch64.dmg"
+```
+
 ### Cargo is not in the default PATH
 When running npm scripts or any Rust toolchain command, prepend:
 ```bash

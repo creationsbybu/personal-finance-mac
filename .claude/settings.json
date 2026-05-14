@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run tauri dev)",
+      "Bash(npm run tauri build*)",
+      "Bash(npm install*)",
+      "Bash(source \"$HOME/.cargo/env\"*)",
+      "Bash(cargo build*)",
+      "Bash(cargo check*)",
+      "Bash(cargo clean*)",
+      "Bash(rustup*)",
+      "Bash(grep*)",
+      "Bash(find . *)",
+      "Bash(wc -l*)",
+      "Bash(tail *)",
+      "Bash(cat *)",
+      "Bash(ls *)",
+      "Bash(mkdir -p*)"
+    ]
+  }
+}
