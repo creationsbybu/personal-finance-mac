@@ -882,9 +882,13 @@ function renderIncomeCard() {
         ${chevron(expandId)}
       </div>
       <div id="${expandId}" style="display:none;margin-top:8px;padding:8px 10px;background:var(--surface2);border-radius:7px">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:2px 0"><span>${schedLabel} gross</span><span>${fmt(parseFloat(src.grossAmount)||0)}</span></div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:2px 0"><span>Monthly gross</span><span>${fmt(gross)}</span></div>
-        ${deds.length ? `<div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px">${dedDetail}<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--text);padding:3px 0;border-top:1px solid var(--border);margin-top:3px"><span>Take-home</span><span>${fmt(th)}/mo</span></div></div>` : ''}
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#059669;padding:2px 0"><span>${schedLabel} take-home</span><span>${fmt(toPerPaycheck(th,src.schedule||'monthly'))}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#059669;padding:2px 0"><span>Monthly take-home</span><span>${fmt(th)}</span></div>
+        ${deds.length ? `<div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px">${dedDetail}</div>` : ''}
+        <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px;opacity:0.6">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:2px 0"><span>${schedLabel} gross</span><span>${fmt(parseFloat(src.grossAmount)||0)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:2px 0"><span>Monthly gross</span><span>${fmt(gross)}</span></div>
+        </div>
         ${src.lastPaycheck ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">Last paycheck: ${src.lastPaycheck}</div>` : ''}
       </div>
     </div>`;
@@ -1672,7 +1676,7 @@ async function categorizeAI(){
       parsed.forEach(a=>{const t=uncat[a.index];if(t&&ALL_CATS.includes(a.category))pendingTxs[t._i].category=a.category;});
       renderImport();toast('Categorization complete — review and adjust, then save.');
     } else toast('AI returned unexpected format. Try again.',false);
-  }catch(e){toast('AI categorization failed: '+e.message,false);}
+  }catch(e){toast('AI categorization failed: '+(e?.message??e),false);}
   btn.disabled=false;spinner.style.display='none';btn.childNodes[btn.childNodes.length-1].textContent=' Re-categorize';
 }
 
@@ -2484,6 +2488,19 @@ function savePillarNamesSettings(){savePillarsSettings();}
 // ═══════════════════════════════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════════════════════════════
+(function migrateIOSalaryRestore(){
+  if(localStorage.getItem('fin_io_salary_restored'))return;
+  const sources=getIncomeSources();
+  const idx=sources.findIndex(s=>s.type==='base');
+  if(idx===-1){localStorage.setItem('fin_io_salary_restored','1');return;}
+  const s=sources[idx];
+  sources[idx]={...s,
+    grossAmount:parseFloat(((parseFloat(s.grossAmount)||0)*2).toFixed(2)),
+    deductions:(s.deductions||[]).map(d=>({...d,amount:parseFloat(((parseFloat(d.amount)||0)*2).toFixed(2))}))
+  };
+  saveIncomeSources(sources);
+  localStorage.setItem('fin_io_salary_restored','1');
+})();
 initBaselines();
 initDashboard();
 
