@@ -607,9 +607,15 @@ function paycheckLabel(schedule){
     default:           return 'Gross Monthly';
   }
 }
+function getEffectiveDeductions(s){
+  const own=s.deductions||[];
+  const ownTotal=own.reduce((t,d)=>t+(parseFloat(d.amount)||0),0);
+  if(ownTotal>0)return own;
+  return getSettings().deductions||[];
+}
 function getTakeHomeForSource(s){
   const grossMonthly=toMonthly(parseFloat(s.grossAmount)||0,s.schedule||'monthly');
-  const ded=(s.deductions||[]).reduce((d,x)=>d+(parseFloat(x.amount)||0),0);
+  const ded=getEffectiveDeductions(s).reduce((d,x)=>d+(parseFloat(x.amount)||0),0);
   return grossMonthly-ded;
 }
 
@@ -867,7 +873,7 @@ function renderIncomeCard() {
   const baseRows = baseSrc.map((src, idx) => {
     const th = getTakeHomeForSource(src);
     const gross = toMonthly(parseFloat(src.grossAmount)||0, src.schedule||'monthly');
-    const deds = src.deductions || [];
+    const deds = getEffectiveDeductions(src);
     const totalDed = deds.reduce((s,d) => s+(parseFloat(d.amount)||0), 0);
     const schedMap = {biweekly:'Bi-weekly',semimonthly:'Semi-monthly',weekly:'Weekly',monthly:'Monthly'};
     const schedLabel = schedMap[src.schedule] || 'Monthly';
@@ -2500,6 +2506,31 @@ function savePillarNamesSettings(){savePillarsSettings();}
   };
   saveIncomeSources(sources);
   localStorage.setItem('fin_io_salary_restored','1');
+})();
+(function migrateIOSalaryRescale(){
+  if(localStorage.getItem('fin_io_salary_rescale'))return;
+  const srcRaw=localStorage.getItem('fin_income_sources');
+  if(!srcRaw){localStorage.setItem('fin_io_salary_rescale','1');return;}
+  try{
+    const sources=JSON.parse(srcRaw);
+    const idx=sources.findIndex(s=>s.type==='base'&&s.schedule==='biweekly'&&s._paycheckMode);
+    if(idx===-1){localStorage.setItem('fin_io_salary_rescale','1');return;}
+    const s=sources[idx];
+    const grossMonthly=toMonthly(parseFloat(s.grossAmount)||0,'biweekly');
+    // Only apply when monthly gross is the known-wrong value (~$9,487.53)
+    if(Math.abs(grossMonthly-9487.53)>50){localStorage.setItem('fin_io_salary_rescale','1');return;}
+    const CORRECT_MONTHLY=8267.57;
+    const CORRECT_TH=6317.82;
+    const CORRECT_DED=CORRECT_MONTHLY-CORRECT_TH; // 1949.75
+    const grossFactor=CORRECT_MONTHLY/grossMonthly;
+    const newGross=parseFloat(((parseFloat(s.grossAmount)||0)*grossFactor).toFixed(2));
+    const currentDedTotal=(s.deductions||[]).reduce((t,d)=>t+(parseFloat(d.amount)||0),0);
+    const dedFactor=currentDedTotal>0?CORRECT_DED/currentDedTotal:1;
+    const newDeds=(s.deductions||[]).map(d=>({...d,amount:parseFloat(((parseFloat(d.amount)||0)*dedFactor).toFixed(2))}));
+    sources[idx]={...s,grossAmount:newGross,deductions:newDeds};
+    localStorage.setItem('fin_income_sources',JSON.stringify(sources));
+  }catch{}
+  localStorage.setItem('fin_io_salary_rescale','1');
 })();
 initBaselines();
 initDashboard();

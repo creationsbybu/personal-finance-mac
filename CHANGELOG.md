@@ -77,6 +77,26 @@ All notable changes to this project are documented here.
 
 ---
 
+---
+
+## [1.0.2] — 2026-05-14
+
+### Fixed
+
+#### Budget Baseline — Income Displays Take-Home Instead of Gross
+- Income card, pillar chart center, "% of Take-Home" column, and footer gap comparison now all correctly show the **net take-home** amount rather than the gross
+- Root cause: `getTakeHomeForSource()` was subtracting zero deductions because the income source's deduction amounts had been corrupted by prior migration bugs
+- Added `getEffectiveDeductions(s)` — falls back to `getSettings().deductions` (which itself falls back to `DEFAULT_SETTINGS`) when the income source's own deductions total zero
+- `renderIncomeCard` updated to use `getEffectiveDeductions` for the deductions detail panel
+
+#### Income Source Data — `migrateIOSalaryRescale`
+- Added a one-time migration to correct income source data left in an inconsistent state by the prior `migrateIOSalaryRestore` migration
+- The prior migration over-doubled the stored per-paycheck gross (biweekly), pushing monthly gross from $8,267.57 to $9,487.53; deduction amounts were also incorrect at $1,219.96 total
+- Migration rescales `grossAmount` so `toMonthly()` returns the correct $8,267.57/month, and proportionally rescales all 6 deduction entries so they total $1,949.75/month, restoring take-home to $6,317.82
+- Guard: only runs when the base biweekly income source's monthly gross is within $50 of the known-wrong value ($9,487.53); stamps `fin_io_salary_rescale` so it never re-runs
+
+---
+
 ### Known Issues / Deferred
 
 - DMG bundler fails when the project path contains spaces (Tauri bug) — workaround documented in `CLAUDE.md` and `BUILD-SUMMARY.md`
